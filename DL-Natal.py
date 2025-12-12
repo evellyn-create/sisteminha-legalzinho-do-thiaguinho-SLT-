@@ -1,176 +1,116 @@
-# ============================
-# CLASSES (POO)
-# ============================
+import uuid
 
+# Classe base Lixo (Herança, Polimorfismo)
 class Lixo:
     def __init__(self, tipo, risco):
         self.tipo = tipo
-        self.__risco = risco  # Encapsulado
+        self.__risco = risco
 
     def get_risco(self):
         return self.__risco
 
-    def calcular_risco(self):  # Polimorfismo (será sobrescrito)
-        return self.__risco
+    def mostrar_risco(self):
+        return f"{self.tipo} - Risco: {self.__risco:.1f}"
 
-
+# Subclasses de Lixo (Herança e Polimorfismo)
 class LixoOrganico(Lixo):
-    def calcular_risco(self):
-        return self.get_risco()
-
+    def mostrar_risco(self):
+        return f"{self.tipo} - Risco baixo: {self.get_risco():.1f}"
 
 class LixoReciclavel(Lixo):
-    def calcular_risco(self):
-        return self.get_risco()
-
+    def mostrar_risco(self):
+        return f"{self.tipo} - Risco médio: {self.get_risco():.1f}"
 
 class LixoPerigoso(Lixo):
-    def calcular_risco(self):
-        return self.get_risco() 
+    def mostrar_risco(self):
+        return f"{self.tipo} - Risco alto: {self.get_risco():.1f}"
 
-
+# Classe Ocorrencia (Associação e Encapsulamento)
 class Ocorrencia:
-    contador = 1
-
     def __init__(self, local, lixo):
-        self.id = Ocorrencia.contador
-        Ocorrencia.contador += 1
-
+        aleatorio = str(uuid.uuid4())[:6]  # ID gerado sem prefixo
+        self.id = f"{aleatorio}"
         self.local = local
-        self.lixo = lixo
-        self.status = "Pendente"
+        self.__lixo = lixo
+        self.__status = "Pendente"
 
     def resolver(self):
-        self.status = "Resolvido"
+        self.__status = "Resolvido"
+
+    def get_status(self):
+        return self.__status
 
     def mostrar(self):
-        return (
-            f"ID: {self.id} | Local: {self.local} | "
-            f"Tipo: {self.lixo.tipo} | Risco: {self.lixo.calcular_risco():.1f} | "
-            f"Status: {self.status}"
-        )
+        return (f"ID: {self.id} | Local: {self.local} | "
+                f"{self.__lixo.mostrar_risco()} | Status: {self.__status}")
 
-
-# ============================
-# SISTEMA
-# ============================
-
+# Sistema de ocorrências (Agregação)
 class Sistema:
     def __init__(self):
         self.ocorrencias = []
 
-    def registrar_ocorrencia(self):
-        print("\n=== Registrar Ocorrência ===")
-        local = input("Digite o nome do local/bairro: ")
-
-        # Validação simples
-        if local.strip() == "":
-            print("Local inválido.")
-            return
-
-        print("\nTipos de lixo:")
-        print("1 - Orgânico")
-        print("2 - Reciclável")
-        print("3 - Perigoso")
-
-        try:
-            tipo_opcao = int(input("Escolha o tipo de lixo: "))
-        except:
-            print("Opção inválida.")
-            return
-
-        if tipo_opcao not in [1, 2, 3]:
-            print("Tipo inválido.")
-            return
-
-        try:
-            risco = float(input("Nível de risco (0 a 10): "))
-        except:
-            print("Valor inválido.")
-            return
-
-        if not 0 <= risco <= 10:
-            print("Risco fora do intervalo.")
-            return
-
-        # Criando objeto Lixo
-        if tipo_opcao == 1:
-            lixo = LixoOrganico("Orgânico", risco)
-        elif tipo_opcao == 2:
-            lixo = LixoReciclavel("Reciclável", risco)
-        else:
-            lixo = LixoPerigoso("Perigoso", risco)
-
-        # Criando ocorrência (associação)
-        ocorrencia = Ocorrencia(local, lixo)
+    def adicionar_ocorrencia(self, ocorrencia):
         self.ocorrencias.append(ocorrencia)
 
-        print("Ocorrência registrada com sucesso!")
+    def gerar_relatorio(self):
+        total = len(self.ocorrencias)
+        pendentes = sum(oc.get_status() == "Pendente" for oc in self.ocorrencias)
+        resolvidas = total - pendentes
+        return {
+            "total": total,
+            "pendentes": pendentes,
+            "resolvidas": resolvidas
+        }
 
-    def listar_ocorrencias(self):
-        print("\n=== Ocorrências Registradas ===")
-        if not self.ocorrencias:
-            print("Nenhuma ocorrência encontrada.")
-            return
+if __name__ == "__main__":
+    sistema = Sistema()
 
-        for ocorrencia in self.ocorrencias:
-            print(ocorrencia.mostrar())
+    while True:
+        print("\n=== Menu ===")
+        print("1. Registrar ocorrência")
+        print("2. Listar ocorrências")
+        print("3. Resolver ocorrência")
+        print("4. Sair")
 
-    def resolver_ocorrencia(self):
-        self.listar_ocorrencias()
+        opcao = input("Escolha: ")
 
-        try:
-            oc_id = int(input("\nDigite o ID da ocorrência para resolver: "))
-        except:
-            print("ID inválido.")
-            return
+        if opcao == "1":
+            local = input("Digite o bairro: ")
+            tipo = input("Tipo de lixo (organico/reciclavel/perigoso): ")
 
-        for oc in self.ocorrencias:
-            if oc.id == oc_id:
-                oc.resolver()
-                print("Ocorrência marcada como resolvida!")
-                return
-
-        print("Ocorrência não encontrada.")
-
-    def relatorio(self):
-        print("\n=== Relatório Geral ===")
-        pendentes = sum(1 for oc in self.ocorrencias if oc.status == "Pendente")
-        resolvidas = sum(1 for oc in self.ocorrencias if oc.status == "Resolvido")
-
-        print(f"Total de ocorrências: {len(self.ocorrencias)}")
-        print(f"Pendente: {pendentes}")
-        print(f"Resolvido: {resolvidas}")
-
-    def menu(self):
-        while True:
-            print("\n===== MENU PRINCIPAL =====")
-            print("1 - Registrar ocorrência")
-            print("2 - Listar ocorrências")
-            print("3 - Resolver ocorrência")
-            print("4 - Gerar relatório")
-            print("5 - Sair")
-
-            opcao = input("Escolha uma opção: ")
-
-            if opcao == "1":
-                self.registrar_ocorrencia()
-            elif opcao == "2":
-                self.listar_ocorrencias()
-            elif opcao == "3":
-                self.resolver_ocorrencia()
-            elif opcao == "4":
-                self.relatorio()
-            elif opcao == "5":
-                print("Saindo...")
-                break
+            if tipo == "organico":
+                lixo = LixoOrganico("Orgânico", 1.0)
+            elif tipo == "reciclavel":
+                lixo = LixoReciclavel("Reciclável", 2.5)
+            elif tipo == "perigoso":
+                lixo = LixoPerigoso("Perigoso", 5.0)
             else:
-                print("Opção inválida.")
+                print("Tipo inválido.")
+                continue
 
+            ocorr = Ocorrencia(local, lixo)
+            sistema.adicionar_ocorrencia(ocorr)
+            print("Ocorrência registrada com ID:", ocorr.id)
 
-# ============================
-# INICIANDO O SISTEMA
-# ============================
+        elif opcao == "2":
+            print("\n=== Ocorrências ===")
+            for o in sistema.ocorrencias:
+                print(o.mostrar())
 
-sistema = Sistema()
-sistema.menu()
+        elif opcao == "3":
+            id_alvo = input("ID da ocorrência a resolver: ")
+            encontrou = False
+            for o in sistema.ocorrencias:
+                if o.id == id_alvo:
+                    o.resolver()
+                    encontrou = True
+                    print("Ocorrência resolvida.")
+            if not encontrou:
+                print("ID não encontrado.")
+
+        elif opcao == "4":
+            print("Saindo...")
+            break
+
+        else:
+            print("Opção inválida.")
